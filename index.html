@@ -1,0 +1,163 @@
+<title>Kas haritası</title>
+<meta name="claude:search" content="Anatomi figüründen hedef kas seçip vücut ağırlığı hareketleri, set ve tekrar önerisi alınan Türkçe fitness uygulaması prototipi. Seçilen hareketin çalıştırdığı bölgeler ön ve arka figürde boyanır, antrenman listesi oluşturulur.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Yerleşim: solda anatomi levhası, sağda ayarlar + hareketler; dar ekranda alt alta */
+:root{--bg:#eef2f4;--panel:#fff;--fg:#14232d;--muted:#566873;--line:#d3dde2;--body:#d5dee3;--muscle:#aebdc6;--hot:#d63b2f;--warm:#f0a35e;--onhot:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f181e;--panel:#17232b;--fg:#e8eff2;--muted:#98abb6;--line:#2b3b46;--body:#26363f;--muscle:#48606d;--hot:#ff6152;--warm:#d58b45;--onhot:#1a0806;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f181e;--panel:#17232b;--fg:#e8eff2;--muted:#98abb6;--line:#2b3b46;--body:#26363f;--muscle:#48606d;--hot:#ff6152;--warm:#d58b45;--onhot:#1a0806;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 Barlow,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 32px}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-height:1.1}
+h1{font-size:34px}h2{font-size:23px}h3{font-size:20px}
+main{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+header{max-width:1000px;margin:0 auto 16px}
+p{margin:4px 0}.muted{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:center}
+svg{width:100%;height:auto;display:block}
+.sil{fill:var(--body)}
+.m{fill:var(--muscle);stroke:var(--panel);stroke-width:1.2;cursor:pointer;transition:fill .2s}
+.m:hover{opacity:.75}.m.hot{fill:var(--hot)}.m.warm{fill:var(--warm)}
+.legend{display:flex;gap:16px;justify-content:center;margin-top:8px;color:var(--muted);font-size:13px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-weight:500;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+button:focus-visible,input:focus-visible,select:focus-visible,.m:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+select,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px;width:100%}
+.ex{display:flex;flex-direction:column;gap:8px}
+.ex.on{border-color:var(--hot)}
+.dose{font:700 26px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.dose small{font:500 13px Barlow,sans-serif;color:var(--muted);margin-left:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;justify-content:space-between}
+.row label{width:170px}
+ul{list-style:none;padding:0;margin:8px 0}
+li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+</style>
+<header><h1>Kas haritası</h1><p class="muted">Figürde bir bölgeye dokun, sana uygun hareketleri ve set/tekrar sayısını gör.</p></header>
+<main>
+<div class="col">
+  <section class="panel">
+    <div class="figs"><div><b>Ön</b><svg id="front" viewBox="0 0 200 414" role="group" aria-label="Ön anatomi"></svg></div>
+    <div><b>Arka</b><svg id="back" viewBox="0 0 200 414" role="group" aria-label="Arka anatomi"></svg></div></div>
+    <div class="legend"><span><i style="background:var(--hot)"></i>Ana kas</span><span><i style="background:var(--warm)"></i>Yardımcı kas</span></div>
+  </section>
+  <section class="panel"><h2>Antrenmanım</h2><div id="plan"></div></section>
+</div>
+<div class="col">
+  <div class="chips" id="chips"></div>
+  <div class="opts">
+    <label>Seviye<select id="level"><option value="0">Başlangıç</option><option value="1">Orta</option><option value="2">İleri</option></select></label>
+    <label>Hedef<select id="goal"><option value="kas">Kas geliştirme</option><option value="kuvvet">Kuvvet</option><option value="day">Dayanıklılık</option></select></label>
+  </div>
+  <h2 id="title"></h2>
+  <div class="col" id="list"></div>
+  <p class="muted">Değerler genel başlangıç önerisidir. Keskin ağrı hissedersen hareketi bırak; sağlık sorunun varsa önce doktora danış.</p>
+</div>
+</main>
+<script>
+const M={chest:"Göğüs",shoulders:"Omuz",biceps:"Ön kol (biceps)",triceps:"Arka kol (triceps)",forearm:"Bilek / ön kol",abs:"Karın",obliques:"Yan karın",traps:"Trapez",lats:"Sırt",lowerback:"Bel",glutes:"Kalça",quads:"Ön bacak",hams:"Arka bacak",calves:"Baldır"};
+const arm="M42 153C48 151 55 154 55 160C52 178 44 196 37 210L29 207C32 188 36 165 42 153Z";
+const tri="M49 105C56 102 63 106 62 116C60 130 56 142 49 150C42 140 44 120 49 105Z";
+const F={shoulders:"M72 72C60 73 50 82 49 100C56 102 66 94 76 80Z",chest:"M99 82L80 78C72 84 66 96 66 106C74 118 90 118 99 112Z",biceps:tri,forearm:arm,abs:"M99 120L86 120C84 140 84 175 88 200C92 208 96 210 99 211Z",obliques:"M82 121L68 114C70 135 75 158 75 172L72 192C78 196 82 199 85 201C81 175 80 145 82 121Z",quads:"M70 212C78 210 92 220 96 230C96 250 94 275 90 292C84 300 76 296 74 288C68 262 66 232 70 212Z",calves:"M74 310C80 304 90 308 91 320C92 340 90 362 87 380L79 380C74 355 70 330 74 310Z"};
+const B={traps:"M99 58L89 66C82 71 76 73 72 74C82 80 90 100 99 130Z",shoulders:"M70 75C58 75 50 84 49 100C57 103 68 94 76 82Z",lats:"M78 88C70 94 66 104 66 112C70 134 76 152 84 165C90 156 96 146 99 136C92 120 84 100 78 88Z",triceps:tri,forearm:arm,lowerback:"M99 142C94 152 88 164 84 170C82 180 83 188 86 194L99 198Z",glutes:"M99 200C88 196 74 198 69 212C66 228 74 244 86 244C94 244 98 238 99 232Z",hams:"M70 250C78 246 90 250 95 250C95 268 93 285 90 298L76 298C71 282 69 265 70 250Z",calves:"M73 310C80 302 91 308 92 322C93 340 88 355 85 362C78 362 72 348 71 335C70 325 71 317 73 310Z"};
+const SIL="M100 62L88 64C78 70 66 70 58 78C48 86 46 102 45 115L38 150C34 165 30 185 27 205L24 222C24 232 34 234 37 224L46 196C52 178 56 165 58 150L64 118C68 135 72 155 72 172C70 190 66 200 66 215C64 250 68 280 73 298C70 320 68 340 72 362L76 395L70 408L92 408L91 392C93 365 96 340 93 300C96 275 98 245 100 222Z";
+// [ad, ana kaslar, yardımcı, [başlangıç,orta,ileri], saniye mi, ipucu, ekipman]
+const E=[
+["Şınav",["chest"],["triceps","shoulders","abs"],[8,14,22],0,"Vücut düz bir çizgi; zorsa dizlerin üstünde yap."],
+["Geniş şınav",["chest"],["shoulders","triceps"],[6,12,18],0,"Eller omuzdan geniş, dirsekler kontrollü."],
+["Elmas şınav",["triceps"],["chest","shoulders"],[4,8,15],0,"Eller göğüs altında birbirine yakın."],
+["Sandalyede dips",["triceps"],["shoulders","chest"],[6,12,18],0,"Kaymayan sağlam bir sandalye kullan."],
+["Pike şınav",["shoulders"],["triceps","traps"],[5,9,14],0,"Kalça yukarıda, baş ellerin önüne insin."],
+["Plank",["abs"],["shoulders","lowerback","obliques"],[20,40,60],1,"Kalçanı düşürme, nefesini tutma."],
+["Yan plank",["obliques"],["abs","shoulders"],[15,30,45],1,"Her iki taraf için ayrı yap."],
+["Mekik",["abs"],[],[10,18,28],0,"Boynunu çekme, karınla kalk."],
+["Russian twist",["obliques"],["abs"],[12,20,30],0,"Gövdeden dön; her iki taraf bir tekrar."],
+["Bacak kaldırma",["abs"],["quads"],[8,12,20],0,"Belin yerden kalkmasın."],
+["Superman",["lowerback"],["glutes","lats","traps"],[8,14,20],0,"Yukarıda bir saniye bekle."],
+["Bird dog",["lowerback"],["glutes","abs"],[8,12,18],0,"Ters kol ve bacak; her taraf için."],
+["Barfiks",["lats"],["biceps","forearm","traps"],[3,7,12],0,"Kontrollü in.","Barfiks demiri"],
+["Ters tutuş barfiks",["biceps","lats"],["forearm"],[3,7,12],0,"Avuçlar sana dönük.","Barfiks demiri"],
+["Dambıl curl",["biceps"],["forearm"],[10,12,14],0,"Dirsekler sabit.","Dambıl"],
+["Ters kar meleği",["traps"],["shoulders","lats"],[8,12,18],0,"Yüzüstü, kolları yavaşça aç kapa."],
+["Barda asılı durma",["forearm"],["lats","shoulders"],[15,30,50],1,"Omuzları hafif aktif tut.","Barfiks demiri"],
+["Squat",["quads","glutes"],["hams","abs"],[10,18,28],0,"Topuklar yerde, dizler ayak ucu yönünde."],
+["Lunge",["quads","glutes"],["hams","calves"],[8,12,18],0,"Her bacak için ayrı say."],
+["Glute bridge",["glutes"],["hams","lowerback"],[10,16,25],0,"Tepede kalçanı sık."],
+["Tek bacak deadlift",["hams"],["glutes","lowerback"],[6,10,15],0,"Sırt düz; her bacak için."],
+["Nordic curl",["hams"],["glutes","calves"],[2,5,8],0,"Ayakların sağlam sabitlensin, yavaş in."],
+["Parmak ucu yükselme",["calves"],[],[15,22,35],0,"Tam yüksel, yavaş in."],
+["Duvarda oturuş",["quads"],["glutes"],[20,40,60],1,"Dizler yaklaşık 90 derece."]];
+const $=id=>document.getElementById(id);
+let st={muscle:"chest",level:0,goal:"kas",plan:[],max:{},sel:null};
+try{Object.assign(st,JSON.parse(localStorage.getItem("kas")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("kas",JSON.stringify(st))}catch(e){}};
+const NS="http://www.w3.org/2000/svg";
+function el(p,tag,a){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e}
+for(const [id,set] of [["front",F],["back",B]]){
+  const s=$(id);el(s,"ellipse",{cx:100,cy:34,rx:21,ry:25,class:"sil"});
+  for(const flip of ["","matrix(-1 0 0 1 200 0)"]){
+    const g=el(s,"g",{transform:flip});el(g,"path",{d:SIL,class:"sil"});
+  }
+  for(const flip of ["","matrix(-1 0 0 1 200 0)"]){
+    const g=el(s,"g",{transform:flip});
+    for(const k in set){const p=el(g,"path",{d:set[k],class:"m","data-m":k});
+      if(!flip){p.setAttribute("tabindex",0);p.setAttribute("role","button");p.setAttribute("aria-label",M[k])}
+      el(p,"title",{}).textContent=M[k];
+      p.onclick=()=>pick(k);p.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(k)}}}
+  }
+}
+function pick(k){st.muscle=k;st.sel=null;render()}
+function dose(i){
+  const x=E[i],g=st.goal,L=+st.level,sec=x[4],max=+st.max[i]||0;
+  const sets=g==="kuvvet"?[3,4,5][L]:g==="kas"?[2,3,4][L]:[2,3,3][L];
+  const n=max?max*{kas:.7,kuvvet:.6,day:.5}[g]:x[3][L]*{kas:1,kuvvet:.7,day:1.35}[g];
+  const r=Math.max(1,Math.round(n));
+  const rest={kas:75,kuvvet:120,day:40}[g];
+  return{sets,r,rest,text:`${sets} set × ${r} ${sec?"sn":"tekrar"}`}
+}
+function paint(){
+  let hot=[st.muscle],warm=[];
+  if(st.sel!==null){hot=E[st.sel][1];warm=E[st.sel][2]}
+  document.querySelectorAll(".m").forEach(p=>{const k=p.dataset.m;p.classList.toggle("hot",hot.includes(k));p.classList.toggle("warm",warm.includes(k))});
+}
+function h(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,fn,pressed){const b=h("button",text);b.type="button";b.onclick=fn;if(pressed!==undefined)b.setAttribute("aria-pressed",pressed);return b}
+function render(){
+  save();paint();
+  $("level").value=st.level;$("goal").value=st.goal;
+  $("chips").replaceChildren(...Object.keys(M).map(k=>btn(M[k],()=>pick(k),k===st.muscle)));
+  $("title").textContent=M[st.muscle]+" için hareketler";
+  const ids=E.map((_,i)=>i).filter(i=>E[i][1].includes(st.muscle)||E[i][2].includes(st.muscle))
+    .sort((a,b)=>E[b][1].includes(st.muscle)-E[a][1].includes(st.muscle));
+  $("list").replaceChildren(...ids.map(i=>{
+    const x=E[i],d=dose(i),c=h("article",null,"panel ex"+(st.sel===i?" on":""));
+    const top=h("div",null,"row");top.append(h("h3",x[0]),btn("Kasları göster",()=>{st.sel=st.sel===i?null:i;render()},st.sel===i));
+    const dz=h("div",d.text,"dose");dz.append(h("small",d.rest+" sn dinlen"));
+    const info=h("p",`Ana: ${x[1].map(k=>M[k]).join(", ")}${x[2].length?" · Yardımcı: "+x[2].map(k=>M[k]).join(", "):""}${x[6]?" · Gerekli: "+x[6]:""}`,"muted");
+    const lab=h("label",x[4]?"En fazla kaç saniye? (isteğe bağlı)":"En fazla kaç tekrar? (isteğe bağlı)");
+    const inp=h("input");inp.type="number";inp.min=1;inp.id="max"+i;inp.value=st.max[i]||"";
+    inp.onchange=()=>{const v=Math.min(999,Math.max(0,Math.round(+inp.value||0)));v?st.max[i]=v:delete st.max[i];render()};
+    lab.append(inp);
+    const has=st.plan.includes(i),bot=h("div",null,"row");
+    bot.append(lab,btn(has?"Listeden çıkar":"Antrenmana ekle",()=>{has?st.plan.splice(st.plan.indexOf(i),1):st.plan.push(i);render()}));
+    c.append(top,dz,h("p",x[5]),info,bot);return c}));
+  const P=$("plan");P.replaceChildren();
+  if(!st.plan.length){P.append(h("p","Hareket kartındaki \"Antrenmana ekle\" ile listeni oluştur.","muted"));return}
+  const ul=h("ul");let secs=0;
+  st.plan.forEach(i=>{const d=dose(i);secs+=d.sets*((E[i][4]?d.r:d.r*3)+d.rest);
+    const li=h("li"),t=h("span",E[i][0]+": "+d.text);
+    const rm=btn("✕",()=>{st.plan.splice(st.plan.indexOf(i),1);render()});rm.setAttribute("aria-label",E[i][0]+" çıkar");
+    li.append(t,rm);ul.append(li)});
+  P.append(ul,h("p","Tahmini süre: "+Math.ceil(secs/60)+" dk","muted"));
+}
+$("level").onchange=e=>{st.level=+e.target.value;render()};
+$("goal").onchange=e=>{st.goal=e.target.value;render()};
+render();
+</script>
